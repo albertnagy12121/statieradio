@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sorin Gomoiu Music Production</title>
+  <style>
+    :root{--primary:#2c3e50;--secondary:#3498db;--light:#ecf0f1;--text:#333}
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Helvetica Neue',Arial,sans-serif}
+    body{background:#f5f7fa;color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem}
+    .container{width:100%;max-width:640px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.05);padding:2rem;text-align:center}
+    .logo{margin-bottom:1.25rem}
+    .logo h1{font-weight:300;letter-spacing:1px;color:var(--primary);margin-bottom:.25rem}
+    .logo p{color:#7f8c8d;font-size:.9rem}
+    .album-art{width:220px;height:220px;margin:0 auto 1.25rem;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+    .album-art img{width:100%;height:100%;object-fit:cover}
+    .track-info{margin-bottom:.75rem}
+    .track-info h2{font-size:1.35rem;font-weight:600;margin-bottom:.25rem;color:#1d2935}
+    .track-info p{color:#7f8c8d;font-size:.95rem}
+    .progress-container{margin:1rem 0}
+    .progress-bar{height:4px;width:100%;background:#e7eaee;border-radius:2px;overflow:hidden}
+    .progress{height:100%;width:30%;background:var(--secondary);animation:progress-move 10s linear infinite}
+    @keyframes progress-move{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+    .time{display:flex;justify-content:space-between;font-size:.8rem;color:#7f8c8d;margin-top:.35rem}
+    .controls{display:flex;justify-content:center;align-items:center;gap:1rem;margin:1rem 0 1.25rem}
+    .btn{background:none;border:1px solid #d7dbe1;border-radius:10px;cursor:pointer;color:var(--primary);font-size:1rem;padding:.6rem .8rem;transition:.15s}
+    .btn:hover{border-color:var(--secondary);color:var(--secondary)}
+    .btn-play{background:var(--secondary);border:none;color:#fff;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 8px 24px rgba(52,152,219,.35)}
+    .btn-play:hover{transform:scale(1.04)}
+    .volume{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-bottom:1rem}
+    .volume input{width:140px}
+    .badge{display:inline-flex;align-items:center;gap:.5rem;margin-top:.25rem;padding:.45rem .75rem;background:rgba(52,152,219,.1);border-radius:999px;font-size:.85rem;color:var(--secondary)}
+    .dot{width:8px;height:8px;background:var(--secondary);border-radius:50%;animation:pulse 1.5s infinite}
+    @keyframes pulse{0%{transform:scale(.8);opacity:.6}50%{transform:scale(1.15);opacity:1}100%{transform:scale(.8);opacity:.6}}
+    footer{margin-top:1.25rem;font-size:.8rem;color:#7f8c8d}
+    .donate-fab{position:fixed;right:24px;bottom:24px;z-index:9999;padding:12px 16px;border-radius:999px;background:#5eead4;color:#0b0b0c;font-weight:700;border:none;box-shadow:0 8px 28px rgba(0,0,0,.18);text-decoration:none}
+    .donate-fab:hover{opacity:.95}
+    @media (max-width:640px){.container{padding:1.5rem}.album-art{width:200px;height:200px}}
+  </style>
+</head>
+<body>
+  <a id="donateLink" class="donate-fab" href="#" target="_blank" rel="noopener">Donate</a>
+
+  <div class="container">
+    <div class="logo">
+      <h1>Sorin Gomoiu Music Production</h1>
+      <p>Live radio stream</p>
+    </div>
+
+    <div class="album-art">
+      <img id="cover" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/3d967c3e-1f4a-43b8-bba2-18ea12e37256.png" alt="Album art" />
+    </div>
+
+    <div class="player">
+      <div class="track-info">
+        <h2 id="title">Dream Waves</h2>
+        <p id="artist">Ambient Reflections</p>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-bar"><div class="progress"></div></div>
+        <div class="time"><span>0:00</span><span>Live</span></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="volDown" aria-label="Volume down">➖</button>
+        <button class="btn-play" id="playBtn" aria-label="Play/Pause">►</button>
+        <button class="btn" id="volUp" aria-label="Volume up">➕</button>
+      </div>
+
+      <div class="volume">
+        <span>🔈</span>
+        <input id="volume" type="range" min="0" max="100" value="70" />
+        <span>🔊</span>
+      </div>
+
+      <div class="badge"><div class="dot"></div><span id="np">Now Playing • Loading...</span></div>
+
+      <audio id="radio" preload="none" crossorigin="anonymous">
+        <source id="srcMp3" src="" type="audio/mpeg" />
+        <source id="srcOgg" src="" type="audio/ogg" />
+      </audio>
+    </div>
+
+    <footer>© <span id="year"></span> Sorin Gomoiu</footer>
+  </div>
+
+  <script>
+    const CONFIG = {
+      LISTEN_MP3: 'https://domeniu.tau/listen/SHORTCODE/stream.mp3',
+      LISTEN_OGG: 'https://domeniu.tau/listen/SHORTCODE/stream.ogg',
+      NOWPLAYING: 'https://domeniu.tau/api/nowplaying/SHORTCODE',
+      STRIPE_LINK: 'https://buy.stripe.com/EXEMPLU_LINK'
+    };
+
+    const radio = document.getElementById('radio');
+    const srcMp3 = document.getElementById('srcMp3');
+    const srcOgg = document.getElementById('srcOgg');
+    const playBtn = document.getElementById('playBtn');
+    const vol = document.getElementById('volume');
+    const volDown = document.getElementById('volDown');
+    const volUp = document.getElementById('volUp');
+    const titleEl = document.getElementById('title');
+    const artistEl = document.getElementById('artist');
+    const coverEl = document.getElementById('cover');
+    const npEl = document.getElementById('np');
+    const donateLink = document.getElementById('donateLink');
+    const yearEl = document.getElementById('year');
+
+    yearEl.textContent = new Date().getFullYear();
+    donateLink.href = CONFIG.STRIPE_LINK;
+
+    srcMp3.src = CONFIG.LISTEN_MP3;
+    srcOgg.src = CONFIG.LISTEN_OGG;
+
+    let isPlaying = false;
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        radio.play().catch(()=>{ isPlaying=false; playBtn.innerHTML='►'; });
+        playBtn.innerHTML = '❚❚';
+      } else {
+        radio.pause();
+        playBtn.innerHTML = '►';
+      }
+    }
+
+    playBtn.addEventListener('click', togglePlay);
+
+    vol.addEventListener('input', function() {
+      radio.volume = this.value / 100;
+    });
+
+    volDown.addEventListener('click', function(){
+      const v = Math.max(0, parseInt(vol.value,10) - 10);
+      vol.value = v; radio.volume = v/100;
+    });
+
+    volUp.addEventListener('click', function(){
+      const v = Math.min(100, parseInt(vol.value,10) + 10);
+      vol.value = v; radio.volume = v/100;
+    });
+
+    function updateNowPlaying() {
+      fetch(CONFIG.NOWPLAYING, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+          const np = Array.isArray(data) ? data[0] : data;
+          if (!np) return;
+          const song = (np.now_playing && np.now_playing.song) ? np.now_playing.song : np.song || {};
+          if (song.title) titleEl.textContent = song.title;
+          artistEl.textContent = song.artist || '';
+          if (song.art) coverEl.src = song.art;
+          const liveTxt = (np.live && (np.live.is_live || np.live.live)) ? ('Live DJ: ' + (np.live.streamer_name || np.live.name || 'On Air')) : 'AutoDJ';
+          npEl.textContent = 'Now Playing • ' + liveTxt;
+        })
+        .catch(()=>{});
+    }
+
+    updateNowPlaying();
+    setInterval(updateNowPlaying, 15000);
+  </script>
+</body>
+</html>
